@@ -45,6 +45,12 @@ spring:
                             - "*"
                           allowCredentials: true
 
+
+security:
+  jwt:
+    secret-key: "This is my secret key for my Expense Tracker Application."
+    expiration-time: 360000000
+
 eureka:
   client:
     service-url:
