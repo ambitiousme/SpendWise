@@ -29,8 +29,15 @@ public class JwtUtil {
     // Validate token more validation to be added here
     public boolean validateToken(String token) {
 
-        boolean isExpired = extractExpiration(token).before(new Date());
-        boolean correctIssuer = issuer.equals(extractIssuer(token));
+        Date expiration = extractExpiration(token);
+        String tokenIssuer = extractIssuer(token);
+
+        if (expiration == null || tokenIssuer == null) {
+            return false;
+        }
+
+        boolean isExpired = expiration.before(new Date());
+        boolean correctIssuer = issuer.equals(tokenIssuer);
 
         return !isExpired && correctIssuer;
     }
@@ -52,8 +59,9 @@ public class JwtUtil {
         return extractClaim(token, Claims::getSubject);
     }
 
-    public List extractRoles(String token) {
-        return extractClaim(token, claim -> claim.get("roles", List.class));
+    @SuppressWarnings("unchecked")
+    public List<String> extractRoles(String token) {
+        return extractClaim(token, claim -> (List<String>) claim.get("roles", List.class));
     }
 
     public String extractIssuer(String token) {

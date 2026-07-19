@@ -18,7 +18,7 @@ spring:
             - id: auth-service
               uri: lb://AUTH-SERVICE
               predicates:
-                 - Path=/auth/**
+                 - Path=/auth/**, /me/**,/home
 
             - id: expense-service
               uri: lb://EXPENSE-SERVICE
@@ -55,4 +55,7 @@ eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka
+  instance:
+    # CRITICAL: Forces the service to register via IP instead of hostname
+    prefer-ip-address: true
 
