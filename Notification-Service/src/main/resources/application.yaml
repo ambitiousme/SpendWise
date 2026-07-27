@@ -1,0 +1,64 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: NOTIFICATION-SERVICE
+
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3309/NotificationService?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: notification-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer wraps JsonDeserializer so a single unparseable record can't
+      # poison the whole poll loop -- it's handed to the container's error handler instead.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.use.type.headers: true
+        spring.json.trusted.packages: com.notification.Notification.Service.Kafka.Events
+        # Aliases must match the alias each producer publishes under (see Auth-Service /
+        # Expense-Service application.yaml producer.properties.spring.json.type.mapping),
+        # mapped here to this service's own local copies of the event shape.
+        spring.json.type.mapping: >-
+          passwordResetEvent:com.notification.Notification.Service.Kafka.Events.PasswordResetEvent,
+          verificationEmailEvent:com.notification.Notification.Service.Kafka.Events.VerificationEmailEvent,
+          expenseCreatedEvent:com.notification.Notification.Service.Kafka.Events.ExpenseCreatedEvent
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs

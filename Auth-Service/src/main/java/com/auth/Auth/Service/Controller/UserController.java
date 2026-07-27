@@ -65,17 +65,17 @@ public class UserController {
     }
 
     @PostMapping("/change-password")
-    public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest request)
+    public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest request, @RequestHeader("X-User-Id") String userId)
     {
-        UserInfoDTO serviceResponse = authService.changePassword(request);
+        UserInfoDTO serviceResponse = userService.changePassword(request, userId);
         String response = "Hi "+serviceResponse.getName()+".. Password is successfully changed for username "+serviceResponse.getUsername();
         return  ResponseEntity.ok(response);
     }
 
     @GetMapping("/resend-email")
-    public ResponseEntity<?> resendEmailVerification() {
+    public ResponseEntity<?> resendEmailVerification(@RequestHeader("X-User-Id") String userId) {
 
-        UserInfoDTO serviceResponse = authService.resendEmailVerification();
+        UserInfoDTO serviceResponse = authService.resendEmailVerification(userId);
 
         String response = "Hi "+serviceResponse.getName()+"..\nEmail veification link is sent to your email "+serviceResponse.getEmail()
                 +" for username "+serviceResponse.getUsername()
@@ -83,5 +83,4 @@ public class UserController {
         return  ResponseEntity.ok(response);
 
     }
-
 }

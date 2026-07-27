@@ -7,8 +7,11 @@ import com.auth.Auth.Service.DTO.Token.TokenResponse;
 import com.auth.Auth.Service.Entity.User;
 import com.auth.Auth.Service.Enum.TokenType;
 import com.auth.Auth.Service.Exception.*;
-import com.auth.Auth.Service.Kafka.Events.PasswordResetEvent;
-import com.auth.Auth.Service.Kafka.KafkaProducer;
+import com.auth.Auth.Service.MQ.Events.EmailVerificationEvent;
+import com.auth.Auth.Service.MQ.Events.PasswordResetEvent;
+import com.auth.Auth.Service.MQ.Kafka.KafkaProducer;
+import com.auth.Auth.Service.MQ.Interface.Producer;
+import com.auth.Auth.Service.MQ.Topic.Topics;
 import com.auth.Auth.Service.Mapper.UserMapper;
 import com.auth.Auth.Service.Repository.UserRepository;
 import com.auth.Auth.Service.Security.CustomUserDetails;
@@ -20,7 +23,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,7 +39,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
-    private final KafkaProducer kafkaProducer;
+    private final Producer producer;
 
     public AuthServiceImpl(JwtUtil jwtUtil, AuthenticationManager authenticationManager, VerificationTokenService verificationTokenService,
                            PasswordEncoder passwordEncoder, UserRepository userRepo, UserMapper userMapper, KafkaProducer kafkaProducer) {
@@ -48,7 +50,7 @@ public class AuthServiceImpl implements AuthService {
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepo;
         this.userMapper = userMapper;
-        this.kafkaProducer = kafkaProducer;
+        this.producer = kafkaProducer;
     }
 
           /*
@@ -114,10 +116,12 @@ public class AuthServiceImpl implements AuthService {
 
         String resetLink = "https://localhost/reset-password?token=" + token;
 
-        // Publish event to Kafka
+        // Publishing event to Kafka
         PasswordResetEvent event = PasswordResetEvent.builder().email(user.getEmail()).username(user.getUsername()).resetLink(resetLink).build();
 
-        kafkaProducer.publishPasswordResetEvent(event);
+        Topics topic = Topics.PASSWORD_RESET_TOPIC;
+
+        producer.send(topic, event);
 
         return response;
     }
@@ -137,26 +141,6 @@ public class AuthServiceImpl implements AuthService {
 
 
     }
-
-    @Override
-    public UserInfoDTO changePassword(ChangePasswordRequest request) {
-
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        String userId = authentication.getName();
-
-        User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(ExceptionConstants.USER_NOT_FOUND));
-
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword()))
-            throw new InvalidPasswordException(ExceptionConstants.INVALID_PASSWORD);
-
-        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-
-        User updatedUser = userRepository.save(user);
-        return userMapper.toUserInfoDTO(updatedUser);
-
-    }
-
 
     @Override
     public TokenResponse refreshtoken(RefreshRequest request) {
@@ -189,11 +173,7 @@ public class AuthServiceImpl implements AuthService {
 
 
     @Override
-    public UserInfoDTO resendEmailVerification() {
-
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        String userId = authentication.getName();
+    public UserInfoDTO resendEmailVerification(String userId) {
 
         User user = userRepository.findById(userId).orElseThrow(() -> new UserNotFoundException(ExceptionConstants.USER_NOT_FOUND));
 
@@ -206,11 +186,17 @@ public class AuthServiceImpl implements AuthService {
 
     }
 
-    public void sendEmailVerification(User user) {
+    protected void sendEmailVerification(User user) {
 
         String token = verificationTokenService.createToken(user.getUserId(), TokenType.EMAIL_VERIFICATION);
 
-        //Need to send verification token using kafka to specified email for one time and store its token into db for verifying next time.
+        Topics topic = Topics.EMAIL_VERIFICATION_TOPIC;
+
+        EmailVerificationEvent event = EmailVerificationEvent.builder().username(user.getUsername()).name(user.getName()).email(user.getEmail()).verificationLink(token).build();
+
+        // Publishing event to Kafka
+        producer.send(topic,event);
+
     }
 
 }

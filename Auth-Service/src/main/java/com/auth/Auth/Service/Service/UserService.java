@@ -1,6 +1,7 @@
 package com.auth.Auth.Service.Service;
 
 
+import com.auth.Auth.Service.DTO.Auth.ChangePasswordRequest;
 import com.auth.Auth.Service.DTO.Auth.UserInfoDTO;
 import com.auth.Auth.Service.DTO.User.UpdateEmailRequest;
 import com.auth.Auth.Service.DTO.User.UpdateUsernameRequest;
@@ -13,4 +14,5 @@ public interface UserService {
     UserInfoDTO updateEmail(UpdateEmailRequest request, String userId);
     UserInfoDTO updateUsername(UpdateUsernameRequest request, String userId);
     void deleteUser(String userId);
+    UserInfoDTO changePassword(ChangePasswordRequest updatePasswordRequestDTO, String userId);
 }

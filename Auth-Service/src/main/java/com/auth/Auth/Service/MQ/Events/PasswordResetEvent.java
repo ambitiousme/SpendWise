@@ -1,4 +1,4 @@
-package com.auth.Auth.Service.Kafka.Events;
+package com.auth.Auth.Service.MQ.Events;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -10,9 +10,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class PasswordResetEvent {
-
+    private String userId;
     private String email;
     private String username;
+    private String name;
     private String resetLink;
-
 }

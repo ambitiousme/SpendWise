@@ -73,6 +73,4 @@ public class AuthController {
         else
             return new ResponseEntity<>(response.getMessage(),HttpStatus.GONE);
     }
-
-
 }

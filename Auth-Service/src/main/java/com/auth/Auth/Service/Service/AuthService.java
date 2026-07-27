@@ -10,8 +10,6 @@ public interface AuthService {
 
     UserInfoDTO resetPassword(ResetPasswordRequest request);
 
-    UserInfoDTO changePassword(ChangePasswordRequest updatePasswordRequestDTO);
-
     TokenResponse userSignin(AuthRequest authRequest);
 
     UserInfoDTO userSignup(SignupRequest signupRequest);
@@ -20,5 +18,5 @@ public interface AuthService {
 
     EmailVerificationResponse verifyEmail(String token);
 
-    UserInfoDTO resendEmailVerification();
+    UserInfoDTO resendEmailVerification(String userId);
 }
