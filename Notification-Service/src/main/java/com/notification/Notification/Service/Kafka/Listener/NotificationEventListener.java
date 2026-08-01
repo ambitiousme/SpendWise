@@ -26,16 +26,15 @@ public class NotificationEventListener {
         LOGGER.info("Received PasswordResetEvent for userId={}", event.getUserId());
         notificationService.handlePasswordReset(event);
     }
-
-    @KafkaListener(topics =MQConstant.EMAIL_VERIFICATION_TOPIC)
+    @KafkaListener(topics = MQConstant.EMAIL_VERIFICATION_TOPIC)
     public void onVerificationEmail(VerificationEmailEvent event) {
         LOGGER.info("Received VerificationEmailEvent for userId={}", event.getUserId());
         notificationService.handleVerificationEmail(event);
     }
 
-    @KafkaListener(topics = MQConstant.EXPENSE_CREATED_TOPIC)
-    public void onExpenseCreated(ExpenseCreatedEvent event) {
-        LOGGER.info("Received ExpenseCreatedEvent for userId={}, expenseId={}", event.getUserId(), event.getExpenseId());
-        notificationService.handleExpenseCreated(event);
-    }
+//    @KafkaListener(topics = MQConstant.EXPENSE_CREATED_TOPIC)
+//    public void onExpenseCreated(ExpenseCreatedEvent event) {
+//        LOGGER.info("Received ExpenseCreatedEvent for userId={}, expenseId={}", event.getUserId(), event.getExpenseId());
+//        notificationService.handleExpenseCreated(event);
+//    }
 }

@@ -13,3 +13,14 @@ public class GatewayServiceApplication {
 	}
 
 }
+
+/**
+ ---> The architecture
+Client → Gateway (single point of authentication)
+              ├── AuthenticationWebFilter validates JWT, builds Authentication
+              ├── authorizeExchange enforces role rules using that Authentication
+              ├── GlobalFilter injects trusted X-User-Id / X-User-Roles headers
+         → Downstream services (Expense, Notification, etc.)
+              └── trust X-User-Id/X-User-Roles blindly — NEVER re-validate JWT
+              └── NOT publicly reachable — only reachable via Gateway/internal network
+**/

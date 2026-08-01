@@ -60,8 +60,16 @@ public class Notification {
     @Column(nullable = false)
     private NotificationStatus status;
 
-    // The natural key of the triggering event (e.g. the expense id, or a hash of the reset
-    // link/token) used to deduplicate re-delivered Kafka records. See uq_notification_source.
+    /// This one will be used for displaying notification to user
+    @Column(nullable = false, length = 50)
+    private String header;
+
+    /// This one will be used for displaying notification to user
+    @Column(nullable = false, length = 100)
+    private String body;
+
+    /// The natural key of the triggering event (e.g. the expense id, or a hash of the reset
+    /// link/token) used to deduplicate re-delivered Kafka records. See uq_notification_source.
     @Column(nullable = false)
     private String sourceReference;
 

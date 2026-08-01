@@ -1,6 +1,7 @@
 package com.notification.Notification.Service.Repository;
 
 import com.notification.Notification.Service.Entity.Notification;
+import com.notification.Notification.Service.Enum.NotificationStatus;
 import com.notification.Notification.Service.Enum.NotificationType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,5 +13,5 @@ public interface NotificationRepository extends JpaRepository<Notification, Stri
 
     boolean existsByTypeAndSourceReference(NotificationType type, String sourceReference);
 
-    Page<Notification> findByUserIdOrderByCreatedAtDesc(String userId, Pageable pageable);
+    Page<Notification> findByUserIdAndStatusOrderByCreatedAtDesc(String userId, NotificationStatus status, Pageable pageable);
 }

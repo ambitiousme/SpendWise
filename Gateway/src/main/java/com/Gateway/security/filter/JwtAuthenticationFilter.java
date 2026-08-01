@@ -1,6 +1,8 @@
 package com.Gateway.security.filter;
 
 import com.Gateway.security.util.JwtUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -21,6 +23,8 @@ import java.util.stream.Collectors;
 
 @Component
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private final JwtUtil jwtUtil;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
@@ -43,6 +47,8 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         }
 
         String authHeader = request.getHeaders().getFirst("Authorization");
+
+       LOGGER.info(authHeader);
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             return onError(exchange, "Missing Authorization Header", HttpStatus.UNAUTHORIZED);

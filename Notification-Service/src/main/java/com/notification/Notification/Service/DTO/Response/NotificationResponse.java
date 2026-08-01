@@ -21,6 +21,8 @@ public class NotificationResponse {
     private String recipient;
     private String subject;
     private String message;
+    private String header;
+    private String body;
     private NotificationStatus status;
     private LocalDateTime createdAt;
 }

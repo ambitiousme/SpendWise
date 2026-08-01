@@ -15,7 +15,7 @@ public class SignupRequest {
     private String email;
     private String username;
     private String password;
-    private String Name;
+    private String name;
     private String contactNumber;
     private LocalDate dob;
     private Address address;

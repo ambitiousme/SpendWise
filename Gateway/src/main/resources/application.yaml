@@ -30,6 +30,11 @@ spring:
                     redis-rate-limiter.replenishRate: 5   # requests per second
                     redis-rate-limiter.burstCapacity: 10
 
+            - id: notification-service
+              uri: lb://NOTIFICATION-SERVICE
+              predicates:
+                - Path=/notifications
+
 
           globalcors:
             cors-configurations:

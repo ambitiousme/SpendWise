@@ -33,7 +33,6 @@ public class UserController {
 
     @GetMapping
     public ResponseEntity<?> getUser(@RequestHeader("X-User-Id") String userId){
-        LOGGER.info("Entering getUser");
        UserResponse response = userService.getUser(userId);
        return ResponseEntity.ok(response);
 

@@ -19,6 +19,7 @@ import com.auth.Auth.Service.Security.Utility.JwtUtil;
 import com.auth.Auth.Service.Service.AuthService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -41,8 +42,12 @@ public class AuthServiceImpl implements AuthService {
     private final UserMapper userMapper;
     private final Producer producer;
 
-    public AuthServiceImpl(JwtUtil jwtUtil, AuthenticationManager authenticationManager, VerificationTokenService verificationTokenService,
-                           PasswordEncoder passwordEncoder, UserRepository userRepo, UserMapper userMapper, KafkaProducer kafkaProducer) {
+
+    private final String emailVerificationLink ;
+    private final String passwordResetLink;
+
+    public AuthServiceImpl(JwtUtil jwtUtil, AuthenticationManager authenticationManager, VerificationTokenService verificationTokenService, PasswordEncoder passwordEncoder, UserRepository userRepo,
+                           UserMapper userMapper, Producer producer, @Value("${email.verification.link}") String emailVerificationLink, @Value("${password.reset.link}") String passwordResetLink) {
 
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
@@ -50,7 +55,9 @@ public class AuthServiceImpl implements AuthService {
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepo;
         this.userMapper = userMapper;
-        this.producer = kafkaProducer;
+        this.producer = producer;
+        this.emailVerificationLink = emailVerificationLink;
+        this.passwordResetLink = passwordResetLink;
     }
 
           /*
@@ -75,7 +82,6 @@ public class AuthServiceImpl implements AuthService {
         }
 
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-
         final String token = jwtUtil.generateToken(userDetails);
         final String refreshToken = verificationTokenService.createToken(userDetails.getUserId(), TokenType.REFRESH_TOKEN);
 
@@ -92,6 +98,8 @@ public class AuthServiceImpl implements AuthService {
 
         if (emailExist) throw new EmailAlreadyExistException(ExceptionConstants.EMAIL_EXIST);
         if (usernameExist) throw new UserAlreadyExistException(ExceptionConstants.USERNAME_EXIST);
+
+        LOGGER.info("request object {}", request);
 
         User user = userMapper.toEntity(request);
         user.setPassword(passwordEncoder.encode(request.getPassword()));
@@ -114,7 +122,7 @@ public class AuthServiceImpl implements AuthService {
 
         UserInfoDTO response = userMapper.toUserInfoDTO(user);
 
-        String resetLink = "https://localhost/reset-password?token=" + token;
+        String resetLink = passwordResetLink + token;
 
         // Publishing event to Kafka
         PasswordResetEvent event = PasswordResetEvent.builder().email(user.getEmail()).username(user.getUsername()).resetLink(resetLink).build();
@@ -190,12 +198,19 @@ public class AuthServiceImpl implements AuthService {
 
         String token = verificationTokenService.createToken(user.getUserId(), TokenType.EMAIL_VERIFICATION);
 
+        final String  verificationURL = emailVerificationLink + token;
+
         Topics topic = Topics.EMAIL_VERIFICATION_TOPIC;
 
-        EmailVerificationEvent event = EmailVerificationEvent.builder().username(user.getUsername()).name(user.getName()).email(user.getEmail()).verificationLink(token).build();
+        EmailVerificationEvent event = EmailVerificationEvent.builder().userId(user.getUserId()).username(user.getUsername()).name(user.getName()).email(user.getEmail()).verificationLink(verificationURL).build();
 
         // Publishing event to Kafka
-        producer.send(topic,event);
+        try {
+            producer.send(topic, event);
+            LOGGER.info("Verification mail sent succesfullly for user for userid {}", user.getUserId());
+        } catch (Exception ex) {
+            LOGGER.warn("Failed to publish {} event for userId={}: {}", topic, user.getUserId(), ex.getMessage());
+        }
 
     }
 

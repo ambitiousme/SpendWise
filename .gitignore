@@ -9,7 +9,8 @@ target/
 .settings/
 .factorypath
 
- Notification-Service/src/test/
+Notification-Service/src/test/
+Notification-Service/hs_err_pid18420.log
 
 # OS
 .DS_Store

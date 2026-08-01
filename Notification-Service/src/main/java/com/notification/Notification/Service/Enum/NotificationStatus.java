@@ -2,5 +2,8 @@ package com.notification.Notification.Service.Enum;
 
 public enum NotificationStatus {
     SENT,
-    FAILED
+    FAILED,
+    CREATED,
+    UPDATED,
+    DELETED
 }

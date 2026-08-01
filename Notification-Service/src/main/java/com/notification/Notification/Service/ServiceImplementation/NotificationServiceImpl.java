@@ -1,5 +1,6 @@
 package com.notification.Notification.Service.ServiceImplementation;
 
+import com.notification.Notification.Service.Constants.NotificationConstants;
 import com.notification.Notification.Service.DTO.Response.NotificationResponse;
 import com.notification.Notification.Service.DTO.Response.PagedResponse;
 import com.notification.Notification.Service.Entity.Notification;
@@ -42,12 +43,12 @@ public class NotificationServiceImpl implements NotificationService {
             return;
         }
 
-        String subject = "Reset your SpendWise password";
+        String subject = NotificationConstants.RESET_PASSWORD_SUBJECT;
         String message = "Hi " + event.getName() + ", use this link to reset your password: "
                 + event.getResetLink() + ". This link expires in 15 minutes.";
 
         deliverAndRecord(event.getUserId(), NotificationType.PASSWORD_RESET, Channel.EMAIL,
-                event.getEmail(), subject, message, event.getResetLink());
+                event.getEmail(), subject, message, event.getResetLink(),NotificationConstants.RESET_PASSWORD_BODY, NotificationConstants.RESET_PASSWORD_HEADER);
     }
 
     @Override
@@ -57,11 +58,11 @@ public class NotificationServiceImpl implements NotificationService {
             return;
         }
 
-        String subject = "Verify your SpendWise email";
+        String subject = NotificationConstants.EMAIL_VERIFICATION_SUBJECT;
         String message = "Hi " + event.getUsername() + ", please verify your email: " + event.getVerificationLink();
 
         deliverAndRecord(event.getUserId(), NotificationType.EMAIL_VERIFICATION, Channel.EMAIL,
-                event.getEmail(), subject, message, event.getVerificationLink());
+                event.getEmail(), subject, message, event.getVerificationLink(), NotificationConstants.EMAIL_VERIFICATION_BODY, NotificationConstants.EMAIL_VERIFICATION_HEADER);
     }
 
     @Override
@@ -71,9 +72,7 @@ public class NotificationServiceImpl implements NotificationService {
             return;
         }
 
-        // This service never learns a user's email/phone from an expense event -- only
-        // Auth-Service owns that. In-app is the only channel it's safe to use here.
-        String subject = "Expense recorded";
+        String subject = NotificationConstants.EXPENSE_CREATED_HEADER;
         String message = String.format("%s %s spent on %s.", event.getAmount(), event.getCurrency(), event.getCategory());
 
         if (event.getAmount() != null && event.getAmount().compareTo(LARGE_EXPENSE_THRESHOLD) > 0) {
@@ -81,13 +80,13 @@ public class NotificationServiceImpl implements NotificationService {
         }
 
         deliverAndRecord(event.getUserId(), NotificationType.EXPENSE_ALERT, Channel.IN_APP,
-                event.getUserId(), subject, message, event.getExpenseId());
+                event.getUserId(), subject, message, event.getExpenseId(), NotificationConstants.EXPENSE_CREATED_BODY, NotificationConstants.EXPENSE_CREATED_HEADER);
     }
 
     @Override
     public PagedResponse<NotificationResponse> getNotifications(String userId, Pageable pageable) {
         return PagedResponse.from(
-                notificationRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable)
+                notificationRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, NotificationStatus.SENT, pageable)
                         .map(this::toResponse)
         );
     }
@@ -101,7 +100,7 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     private void deliverAndRecord(String userId, NotificationType type, Channel channel, String recipient,
-                                   String subject, String message, String sourceReference) {
+                                   String subject, String message, String sourceReference, String body, String header) {
 
         NotificationStatus status;
         try {
@@ -121,14 +120,13 @@ public class NotificationServiceImpl implements NotificationService {
                 .message(message)
                 .status(status)
                 .sourceReference(sourceReference)
+                .body(body)
+                .header(header)
                 .build();
 
         try {
             notificationRepository.save(notification);
         } catch (DataIntegrityViolationException ex) {
-            // A concurrent redelivery raced us between the existsBy... check and this save --
-            // the unique constraint on (type, sourceReference) already caught it, so it's safe
-            // to just log and move on rather than deliver a duplicate on retry.
             LOGGER.info("Duplicate notification for type={} sourceReference={} ignored", type, sourceReference);
         }
     }
@@ -141,6 +139,8 @@ public class NotificationServiceImpl implements NotificationService {
                 .recipient(notification.getRecipient())
                 .subject(notification.getSubject())
                 .message(notification.getMessage())
+                .header(notification.getHeader())
+                .body(notification.getBody())
                 .status(notification.getStatus())
                 .createdAt(notification.getCreatedAt())
                 .build();

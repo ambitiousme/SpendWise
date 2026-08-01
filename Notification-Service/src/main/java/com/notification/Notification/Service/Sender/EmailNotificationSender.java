@@ -1,8 +1,12 @@
 package com.notification.Notification.Service.Sender;
 
+import org.springframework.context.annotation.Primary;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.stereotype.Component;
 
+@Primary
+@Component
 public class EmailNotificationSender implements NotificationSender{
 
     private final JavaMailSender mailSender;

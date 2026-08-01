@@ -2,7 +2,6 @@ spring:
   application:
     name: AUTH-SERVICE
 
-
   data:
     redis:
       host: localhost
@@ -22,6 +21,12 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
 
+  kafka:
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # 🔽 CHANGE THIS FROM StringSerializer TO JsonSerializer 🔽
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
 server:
   port: 8081
 
@@ -29,6 +34,14 @@ security:
   jwt:
     secret-key: "This is my secret key for my Expense Tracker Application."
     expiration-time: 3600000
+
+email:
+  verification:
+    link: http://localhost:8080/verify-email?token=
+
+password:
+  reset:
+    link: http://localhost:8080/reset-password?token=
 
 logging:
   level:
@@ -43,3 +56,60 @@ eureka:
   instance:
     # CRITICAL: Forces the service to register via IP instead of hostname
     prefer-ip-address: true
+
+
+
+messaging:
+  provider: kafka
+
+#  The Circuit Breaker and Saga patterns are essential microservices strategies:
+#  the first stops cascading failures by blocking calls to sick services, while the second manages distributed transactions across multiple databases using local steps and compensations.
+#  Circuit Breaker PatternCore Purpose: Protects a system from failing when a connected service goes down. It stops sending requests so the bad service can rest and recover.
+#  Closed State: Normal operation. Requests pass through freely. If errors cross a set limit, it trips into the open state.
+#  Open State: Fails fast without calling the target service. It returns a quick error or fallback data.
+#  Half-Open State: Tests the waters by letting a few trial requests through. If they work, it closes again; if they fail, it stays open.
+#  Saga PatternCore Purpose: Manages data changes across different microservices without a heavy global lock. It breaks a large task into a sequence of smaller, local steps.
+#  Orchestration Approach: A central coordinator tells each service what step to run next and handles the workflow logic.
+#  Choreography Approach: Services listen to events and trigger their own local steps independently without a central boss.
+#  Compensating Transactions: If a step fails halfway through a sequence, the saga runs undo actions in reverse order to keep data clean and consistent.
+
+#  Hi, my name is Shivam Vishwakarma. I’m from Varanasi and I have around 5 years of experience in Java backend development.
+#  I specialize in technologies like Java, Spring Boot, Microservices architecture, and have good knowledge of Data Structures and Algorithms, System Design, relational databases, Kafka, Redis, and CI/CD pipelines.
+#
+#  I started my career with TCS, where I worked for about 3.5 years, and currently I’m working with Infosys as a Senior Software Developer.
+#
+#  In my current role, I am working with a banking client where I own one of the core applications. My responsibilities include understanding business requirements through client discussions,
+# designing and developing backend services, and collaborating closely with frontend teams.
+#  I am also responsible for handling production issues, bug fixes, and ensuring system stability. Additionally, I contribute to reporting activities and support GDPR-related data requirements.
+#
+#  I have a strong interest in software development and enjoy building scalable and efficient backend systems using Java.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -4,6 +4,9 @@ import com.auth.Auth.Service.Constants.UserConstants;
 import com.auth.Auth.Service.DTO.Auth.*;
 import com.auth.Auth.Service.DTO.Token.TokenResponse;
 import com.auth.Auth.Service.Service.AuthService;
+import com.auth.Auth.Service.ServiceImplementation.AuthServiceImpl;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     final AuthService authService;
+    private static final Logger LOGGER = LoggerFactory.getLogger(AuthController.class);
 
     public AuthController(AuthService authService){
         this.authService = authService;
@@ -35,6 +39,7 @@ public class AuthController {
     public ResponseEntity<?> signin(@RequestBody AuthRequest request)
     {
         TokenResponse response = authService.userSignin(request);
+        LOGGER.info("Sending token response{}", response);
         return  ResponseEntity.ok(response);
     }
 

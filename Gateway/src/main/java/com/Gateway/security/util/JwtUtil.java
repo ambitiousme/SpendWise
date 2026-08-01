@@ -61,7 +61,29 @@ public class JwtUtil {
 
     @SuppressWarnings("unchecked")
     public List<String> extractRoles(String token) {
-        return extractClaim(token, claim -> (List<String>) claim.get("roles", List.class));
+        return extractClaim(token, claim -> {
+
+            List<?> rawRoles = claim.get("roles", List.class);
+
+            if (rawRoles == null) {
+                return java.util.Collections.emptyList();
+            }
+
+            return rawRoles.stream()
+                    .map(roleObj -> {
+                        if (roleObj instanceof java.util.Map) {
+
+                            java.util.Map<?, ?> map = (java.util.Map<?, ?>) roleObj;
+                            return map.containsKey("authority")
+                                    ? (String) map.get("authority")
+                                    : (String) map.get("role");
+                        }
+
+                        return roleObj != null ? roleObj.toString() : null;
+                    })
+                    .filter(roleName -> roleName != null)
+                    .collect(java.util.stream.Collectors.toList());
+        });
     }
 
     public String extractIssuer(String token) {
