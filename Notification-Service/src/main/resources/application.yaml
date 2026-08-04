@@ -10,11 +10,6 @@ spring:
     username: root
     password: root
     driver-class-name: com.mysql.cj.jdbc.Driver
-#  datasource:
-#    url: ${DB_URL:jdbc:mysql://localhost:3309/NotificationService?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC}
-#    username: ${DB_USERNAME:root}
-#    password: ${DB_PASSWORD:root}
-#    driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:

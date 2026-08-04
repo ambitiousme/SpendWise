@@ -1,0 +1,29 @@
+# Production overlay. `oc apply -k openshift/overlays/production` applies
+# every base manifest with the patches below layered on top - lets you keep
+# a `staging` overlay later (different namespace/replica counts) without
+# duplicating the base manifests.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: spendwise-prod   # <-- set to your actual OpenShift project name
+
+resources:
+  - ../../base
+
+# Bumps replicas above the base defaults for production load. Adjust per
+# service based on real traffic once you have metrics - these are starting points.
+patches:
+  - target:
+      kind: Deployment
+      name: gateway-service
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 3
+  - target:
+      kind: Deployment
+      name: auth-service
+    patch: |
+      - op: replace
+        path: /spec/replicas
+        value: 3

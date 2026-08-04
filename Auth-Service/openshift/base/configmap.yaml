@@ -1,0 +1,13 @@
+# Non-secret runtime config. Secrets (DB password, JWT signing key, mail
+# credentials, etc.) must NOT go here - use a Secret (see secret.example.yaml)
+# and reference it via secretKeyRef in the Deployment, never inline in a ConfigMap.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: auth-service-config
+  labels:
+    app: auth-service
+data:
+  SPRING_PROFILES_ACTIVE: "production"
+  SERVER_PORT: "8081"
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://service-registry:8761/eureka"
